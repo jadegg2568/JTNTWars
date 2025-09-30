@@ -16,11 +16,11 @@ public class PlayerScoreboard {
 
     private final Scoreboard scoreboard;
     private final Objective obj;
-    private Consumer<Player> updater;
+    private final Runnable updater;
 
     private final Map<Integer, String> fixedLines = new HashMap<>();
 
-    public PlayerScoreboard(String displayName, Consumer<Player> updater) {
+    public PlayerScoreboard(String displayName, Runnable updater) {
         this.updater = updater;
 
         this.scoreboard = Bukkit.getScoreboardManager().getNewScoreboard();
@@ -33,16 +33,14 @@ public class PlayerScoreboard {
         obj.setDisplaySlot(display ? DisplaySlot.SIDEBAR : null);
     }
 
-    public void update(Player... players) {
-        if (updater != null) {
-            for (Player p : players) {
-                updater.accept(p);
-            }
+    public void set(Player... players) {
+        for (Player p : players) {
+            p.setScoreboard(scoreboard);
         }
     }
 
-    public void setUpdater(Consumer<Player> updater) {
-        this.updater = updater;
+    public void update() {
+        updater.run();
     }
 
     public void setLine(int score, String line) {

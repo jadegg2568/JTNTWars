@@ -2,25 +2,23 @@ package ru.jadegg2568.jtntwars.abstractions;
 
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
+import ru.jadegg2568.jtntwars.JTNT;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
 public abstract class Task {
 
     private BukkitRunnable runnable;
-    private final JavaPlugin plugin;
     private final AtomicInteger time = new AtomicInteger(0);
 
     private final boolean repeating;
     private final long delay;
 
     /**
-     * @param plugin   плагин
      * @param repeating true — повторяющаяся задача, false — одноразовая
      * @param delay    задержка (в тиках)
      */
-    public Task(JavaPlugin plugin, boolean repeating, long delay) {
-        this.plugin = plugin;
+    public Task(boolean repeating, long delay) {
         this.repeating = repeating;
         this.delay = delay;
     }
@@ -38,9 +36,9 @@ public abstract class Task {
         };
 
         if (repeating) {
-            runnable.runTaskTimer(plugin, 0L, delay);
+            runnable.runTaskTimer(JTNT.getInstance(), 0L, delay);
         } else {
-            runnable.runTaskLater(plugin, delay);
+            runnable.runTaskLater(JTNT.getInstance(), delay);
         }
     }
 
@@ -56,8 +54,13 @@ public abstract class Task {
     public void cancel() {
         if (runnable != null) {
             runnable.cancel();
+            runnable = null;
         }
         time.set(0);
+    }
+
+    public boolean isRunning() {
+        return runnable != null && !runnable.isCancelled();
     }
 
     /**
