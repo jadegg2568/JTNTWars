@@ -34,6 +34,10 @@ public class GamePlayer {
         playSound(sound, 1.0f, 1.0f);
     }
 
+    public void kick(String reason) {
+        p.kickPlayer(reason);
+    }
+
     public void giveItem(ItemStack item) {
         p.getInventory().addItem(item);
     }

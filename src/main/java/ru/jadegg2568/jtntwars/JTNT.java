@@ -11,7 +11,7 @@ public final class JTNT extends JavaPlugin {
     @Override
     public void onEnable() {
         instance = this;
-        arenaManager = new ArenaManager();
+        arenaManager = new ArenaManager(this);
     }
 
     @Override

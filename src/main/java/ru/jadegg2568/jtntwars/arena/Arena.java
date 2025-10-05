@@ -2,20 +2,18 @@ package ru.jadegg2568.jtntwars.arena;
 
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
-import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.Sound;
 import ru.jadegg2568.jtntwars.abstractions.PlayerScoreboard;
-import ru.jadegg2568.jtntwars.abstractions.Task;
-import ru.jadegg2568.jtntwars.abstractions.util.Util;
 import ru.jadegg2568.jtntwars.config.ArenaConfig;
 import ru.jadegg2568.jtntwars.player.GamePlayer;
-import ru.jadegg2568.jtntwars.task.PlayingTask;
-import ru.jadegg2568.jtntwars.task.StartingTask;
+import ru.jadegg2568.jtntwars.playing.PlayingScoreboard;
+import ru.jadegg2568.jtntwars.waiting.WaitingScoreboard;
+import ru.jadegg2568.jtntwars.playing.PlayingTask;
+import ru.jadegg2568.jtntwars.waiting.WaitingTask;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
-
-import static ru.jadegg2568.jtntwars.abstractions.util.Util.getCurrentDate;
 
 public class Arena {
 
@@ -23,41 +21,17 @@ public class Arena {
 
     private final ArenaConfig config;
     private final List<GamePlayer> players = new ArrayList<>();
-    private final Task startingTask = new StartingTask(this, 60);
-    private final Task playingTask = new PlayingTask(this, 300);
-    private PlayerScoreboard waitingScoreboard, playingScoreboard;
+    private final WaitingTask waitingTask = new WaitingTask(this, 60 * 5);
+    private final WaitingScoreboard waitingScoreboard = new WaitingScoreboard(SCOREBOARD_NAME, this);
+    private final PlayingTask playingTask = new PlayingTask(this, 60 * 10);
+    private final PlayingScoreboard playingScoreboard = new PlayingScoreboard(SCOREBOARD_NAME, this);
     private ArenaState state;
 
     public Arena(ArenaConfig config) {
         this.config = config;
-        registerStuff();
     }
 
-    private void registerStuff() {
-        waitingScoreboard = new PlayerScoreboard(SCOREBOARD_NAME, () -> {
-            int line = 7;
-            waitingScoreboard.setLine(line--, "§7" + getCurrentDate());
-            waitingScoreboard.setLine(line--, " ");
-            waitingScoreboard.setLine(line--, "§fИгроков: §a" + Bukkit.getOnlinePlayers().size());
-            waitingScoreboard.setLine(line--, " ");
-            waitingScoreboard.setLine(line--, "§fСтарт через: §a" + Util.toMMSS(startingTask.getTime()) + " §fсек");
-            waitingScoreboard.setLine(line--, " ");
-            waitingScoreboard.setLine(line, "§cjadegg2568.github.io");
-        });
-
-        playingScoreboard = new PlayerScoreboard(SCOREBOARD_NAME, () -> {
-            int line = 7;
-            playingScoreboard.setLine(line--, "§7" + getCurrentDate());
-            playingScoreboard.setLine(line--, " ");
-            playingScoreboard.setLine(line--, "§fВыжившие: §a" + getAlivePlayers().size());
-            playingScoreboard.setLine(line--, " ");
-            playingScoreboard.setLine(line--, "§fДо конца игры: §a" + Util.toMMSS(playingTask.getTime()) + " §fсек");
-            playingScoreboard.setLine(line--, " ");
-            playingScoreboard.setLine(line, "§cjadegg2568.github.io");
-        });
-    }
-
-    public void turnNextState() {
+    public void nextState() {
         if (state == null) {
             state = ArenaState.WAITING;
         } else {
@@ -83,27 +57,24 @@ public class Arena {
     }
 
     public void turnOff() {
-        startingTask.cancel();
+        waitingTask.cancel();
         playingTask.cancel();
         players.clear();
         state = null;
     }
 
     public void startWaiting() {
+        waitingTask.start();
+
         players.forEach(GamePlayer::resetPlayer);
         players.forEach(p -> p.setSpectator(false));
-        players.forEach(p -> waitingScoreboard.set(p.getPlayer()));
         Bukkit.broadcastMessage(ChatColor.YELLOW + "Арена ждёт людей!");
-
-//        waitingTask = new WaitingTask(this, config.getWaitingTime());
-//        waitingTask.start();
     }
 
     public void startGame() {
-        startingTask.cancel();
+        waitingTask.cancel();
 
         players.forEach(GamePlayer::resetPlayer);
-        players.forEach(p -> playingScoreboard.set(p.getPlayer()));
         Bukkit.broadcastMessage(ChatColor.YELLOW + "Игра стартовала!");
 
         playingTask.start();
@@ -118,7 +89,7 @@ public class Arena {
             Bukkit.broadcastMessage(ChatColor.YELLOW + "Игра окончена!");
         }
 
-        turnNextState();
+        nextState();
     }
 
     /**
@@ -129,28 +100,22 @@ public class Arena {
      */
     public void checkGame() {
         if (state == ArenaState.WAITING) {
-            if (players.size() == config.getStartPlayers() && !startingTask.isRunning()) {
-                sendMessage(ChatColor.YELLOW + "Достигнуто минимальное количество игроков. Игра стартует!");
-                startingTask.start();
-            } else if (players.size() == (config.getStartPlayers() - 1) && startingTask.isRunning()) {
-                sendMessage(ChatColor.YELLOW + "Кто-то вышел. Требуется больше игроков для старта!");
-                startingTask.cancel();
+            if (players.size() == config.getStartPlayers()) {
+                waitingTask.dropTime(60);
+            } else if (players.size() == config.getSize()) {
+                waitingTask.dropTime(15);
             }
         } else if (state == ArenaState.PLAYING) {
             if (getAlivePlayers().size() == 1) {
-                sendMessage(ChatColor.YELLOW + "Остался один игрок. Игра заканчивается!");
-                turnNextState();
+                nextState();
             }
         }
     }
 
     public void joinPlayer(GamePlayer player) {
         players.add(player);
-        if (state == ArenaState.WAITING) {
-            waitingScoreboard.set(player.getPlayer());
-        } else if (state == ArenaState.PLAYING) {
+        if (state == ArenaState.PLAYING) {
             player.setSpectator(true);
-            playingScoreboard.set(player.getPlayer());
         }
         checkGame();
     }
@@ -163,6 +128,18 @@ public class Arena {
     public void sendMessage(String message) {
         for (GamePlayer player : players) {
             player.sendMessage(message);
+        }
+    }
+
+    public void playSound(Sound sound) {
+        for (GamePlayer player : players) {
+            player.playSound(sound);
+        }
+    }
+
+    public void kickAll(String reason) {
+        for (GamePlayer player : players) {
+            player.kick(reason);
         }
     }
 
@@ -180,5 +157,17 @@ public class Arena {
 
     public List<GamePlayer> getAlivePlayers() {
         return players.stream().filter(player -> !player.isSpectator()).collect(Collectors.toList());
+    }
+
+    public WaitingTask getStartingTask() {
+        return waitingTask;
+    }
+
+    public PlayingTask getPlayingTask() {
+        return playingTask;
+    }
+
+    public List<GamePlayer> getPlayers() {
+        return players;
     }
 }

@@ -30,8 +30,11 @@ public abstract class Task {
         runnable = new BukkitRunnable() {
             @Override
             public void run() {
-                tick();
                 time.incrementAndGet();
+                tick();
+                if (time.get() == 0) {
+                    cancel();
+                }
             }
         };
 
@@ -68,5 +71,15 @@ public abstract class Task {
      */
     public int getTime() {
         return time.get();
+    }
+
+    public void setTime(int time) {
+        this.time.set(time);
+    }
+
+    public void dropTime(int time) {
+        if (this.time.get() > time) {
+            this.time.set(time);
+        }
     }
 }

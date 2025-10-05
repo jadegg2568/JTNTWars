@@ -1,14 +1,14 @@
-package ru.jadegg2568.jtntwars.task;
+package ru.jadegg2568.jtntwars.playing;
 
 import ru.jadegg2568.jtntwars.abstractions.Task;
 import ru.jadegg2568.jtntwars.arena.Arena;
 
-public class StartingTask extends Task {
+public class PlayingTask extends Task {
 
     private final Arena arena;
     private final int maxWaitTime;
 
-    public StartingTask(Arena arena, int maxWaitTime) {
+    public PlayingTask(Arena arena, int maxWaitTime) {
         super(true, 20L);
         this.arena = arena;
         this.maxWaitTime = maxWaitTime;
@@ -16,14 +16,12 @@ public class StartingTask extends Task {
 
     @Override
     public void tick() {
+        arena.getPlayingScoreboard().update();
+
         int elapsed = getTime();
-
-        arena.getWaitingScoreboard().update();
-
         int remaining = maxWaitTime - elapsed;
         if (remaining == 0) {
-            cancel();
-            arena.turnNextState();
+            arena.nextState();
         }
     }
 }

@@ -2,10 +2,10 @@ package ru.jadegg2568.jtntwars.abstractions;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
+import ru.jadegg2568.jtntwars.player.GamePlayer;
 
 public class Spawn {
 
@@ -15,11 +15,15 @@ public class Spawn {
         this.loc = loc;
     }
 
-    public void teleportPlayer(Player... players) {
-        if (loc != null && players != null) {
-            for (Player p : players) {
-                p.teleport(loc);
-            }
+    public void teleportPlayer(Player p) {
+        if (loc != null && p != null) {
+            p.teleport(loc);
+        }
+    }
+
+    public void teleportGamePlayer(GamePlayer player) {
+        if (loc != null && player != null) {
+            player.teleport(loc);
         }
     }
 

@@ -5,24 +5,21 @@ import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 import org.bukkit.scoreboard.*;
-import org.bukkit.util.Consumer;
+import ru.jadegg2568.jtntwars.player.GamePlayer;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class PlayerScoreboard {
+public abstract class PlayerScoreboard {
 
     private final Scoreboard scoreboard;
     private final Objective obj;
-    private final Runnable updater;
 
     private final Map<Integer, String> fixedLines = new HashMap<>();
 
-    public PlayerScoreboard(String displayName, Runnable updater) {
-        this.updater = updater;
-
+    public PlayerScoreboard(String displayName) {
         this.scoreboard = Bukkit.getScoreboardManager().getNewScoreboard();
         this.obj = scoreboard.registerNewObjective("gameObjective", "dummy");
         obj.setDisplayName(displayName);
@@ -33,15 +30,19 @@ public class PlayerScoreboard {
         obj.setDisplaySlot(display ? DisplaySlot.SIDEBAR : null);
     }
 
-    public void set(Player... players) {
+    public void setBukkit(List<Player> players) {
         for (Player p : players) {
             p.setScoreboard(scoreboard);
         }
     }
 
-    public void update() {
-        updater.run();
+    public void set(List<GamePlayer> players) {
+        for (GamePlayer player : players) {
+            player.getPlayer().setScoreboard(scoreboard);
+        }
     }
+
+    public abstract void update();
 
     public void setLine(int score, String line) {
         Validate.notNull(obj, "Please create objective!");
